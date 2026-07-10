@@ -1,0 +1,25 @@
+services:
+  app:
+    # Built from the local Dockerfile: docker compose build (or docker compose up --build)
+    build: .
+    image: otel-native-graalvm
+    environment:
+      OTEL_SERVICE_NAME: "aws-rag-pipeline"
+      OTEL_EXPORTER_OTLP_ENDPOINT: "http://collector:4318"
+    ports:
+      - "8080:8080"
+    depends_on:
+      - collector
+
+
+  collector:
+    image: otel/opentelemetry-collector-contrib:latest
+    volumes:
+      - ./collector-spring-native-config.yaml:/collector-spring-native-config.yaml
+    command: ["--config=/collector-spring-native-config.yaml"]
+    # OTLP HTTP receiver (matches the collector config); published so the app
+    # can also reach it when run on the host via mvn spring-boot:run
+    expose:
+      - "4317"
+    ports:
+      - "4317:4318"
